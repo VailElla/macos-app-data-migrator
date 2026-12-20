@@ -68,7 +68,7 @@ This checklist is the GitHub publication gate. The repository owner should revie
 - [ ] `SKILL.md`、README 及全部操作参考都有中文和英文。 / `SKILL.md`, README, and every operational reference are available in Chinese and English.
 - [ ] 没有本机用户名、真实卷名、卷 UUID、用户数据、日志、token、cookie 或密码。 / No local username, real volume name, UUID, user data, log, token, cookie, or password is present.
 - [ ] 没有提交生成的 `.app`、迁移日志、partial、缓存或 `.DS_Store`。 / No generated app, journal, partial, cache, or `.DS_Store` is committed.
-- [ ] MIT License 和 GitHub Actions 验证流程符合预期。 / The MIT License and GitHub Actions validation workflow are acceptable.
+- [ ] MITNC-1.0 License 和 GitHub Actions 验证流程符合预期。 / The MITNC-1.0 License and GitHub Actions validation workflow are acceptable.
 
 ## 9. 外接 APFS 容器整合 / External APFS container consolidation
 
@@ -112,7 +112,7 @@ git diff --check
 
 ## 12. 所有者决定 / Owner decision
 
-- [ ] 我已审查并接受上述安全边界、功能范围、双语文案和 MIT License。 / I reviewed and accept the safety boundary, scope, bilingual wording, and MIT License.
+- [ ] 我已审查并接受上述安全边界、功能范围、双语文案和 MITNC-1.0 License。 / I reviewed and accept the safety boundary, scope, bilingual wording, and MITNC-1.0 License.
 - [ ] 我明确授权下一步发布到 GitHub。 / I explicitly authorize the next GitHub publication step.
 
 确认方式 / Approval phrase:

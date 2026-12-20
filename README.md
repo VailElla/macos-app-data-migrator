@@ -207,4 +207,4 @@ Please work through [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md). The repository s
 
 ## License
 
-[MIT](LICENSE)
+[MITNC-1.0](LICENSE)
