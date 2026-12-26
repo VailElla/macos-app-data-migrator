@@ -1,0 +1,131 @@
+<p align="center">
+  <a href="./README.md">English</a> &nbsp;·&nbsp; <strong>简体中文</strong> &nbsp;·&nbsp; <a href="./README.ja.md">日本語</a> &nbsp;·&nbsp; <a href="./README.ko.md">한국어</a>
+</p>
+
+# macOS App & Data Migrator Skill
+
+一个中英双语的 Codex Skill，用于在内置盘几乎没有可用空间时，把 DMG 中的 macOS 程序直接安装到外接 APFS，或把一个明确的已有程序/数据目录迁移到外接 APFS，同时保留可验证的无损回退点。
+
+## 这个项目解决什么
+
+传统“移动”脚本往往会边复制边删除源文件，或者先在内置盘生成压缩包/临时副本。这个 Skill 使用更严格的五段式流程：
+
+```text
+只读审计 → 只向外接盘复制 → 源与目标完整校验 → 访达手动交接 → 真实运行验收
+```
+
+- 复制与校验阶段把内置源程序和源数据视为只读；迁移器没有源删除、源移动或自动恢复命令，后续交接只通过访达完成。
+- 迁移日志、临时副本、Swift 构建目录和缓存全部位于目标外接盘。
+- 每个普通文件都做 SHA-256，完整校验还比较目录树、权限、ACL、扩展属性、resource fork、软链接和硬链接。`.app` 根目录上脚本明确列出的 macOS 实例属性（包括 `com.apple.provenance`）属于实例元数据，允许源目标不同；应用包内部条目只允许目标端新增的受保护 `com.apple.provenance`，若源端已有则源目标必须完全一致。普通数据与其他所有 xattr 仍严格比较。
+- `.app` 额外执行严格深层代码签名校验。
+- DMG 直装先校验镜像并用 `diskutil image attach` 只读挂载，把挂载源 `.app` 交给同一个复制器；弹出前完成完整校验，并对外接目标执行严格签名与当前系统策略评估。
+- 删除内置 `.app` 时，工具只在访达中定位并由用户亲自移到废纸篓。数据目录默认在用户明确授权后，由 Codex 通过访达移到废纸篓但不清空；用户明确偏好时才改用同级 `.internal-backup`。建立原路径软链接前，必须提供准确的 Finder 恢复路径并由工具用源快照、inode 和设备号证明回滚副本仍是原目录。
+- 不请求管理员密码、不使用 `sudo`，不用终端命令删除内置程序或数据。
+- 对沙盒程序不假设软链接可用；没有原生位置设置或已验证适配器时停止并保留源文件。
+
+## 接近 0 空间的含义
+
+迁移不会把用户负载或工具临时文件写入内置盘。目标外接盘必须有完整最终容量和约 64 MiB 工具余量。若程序数据需要保留原路径，最终会建立一个只占极少元数据的软链接。
+
+macOS 自己仍可能写少量日志、TCC 权限记录、安全书签或偏好设置，因此“操作系统绝对 0 字节写入”无法诚实保证；本项目保证的是不主动在内置盘创建迁移负载、完整副本或构建缓存。
+
+程序自身也可能在真实启动时重新生成着色器、索引等派生缓存。它们不是迁移副本，但会真实占用内置空间；发布前和每次迁移验收都应单独测量并披露，不能把“迁移负载外置”等同于“程序运行时零增长”。
+
+迁移不是备份：在访达中永久删除废纸篓里的内置源后，外接副本会成为唯一工作副本。本项目能防止迁移流程丢失数据，不能防止之后的外接盘物理损坏；重要数据仍应有独立备份。
+
+## 为什么迁移器不会自动删除源文件
+
+数据一致不等于程序兼容。完整校验通过后，仍需真实测试启动、读取、写入、退出、重启和更新器。保留内置源文件直到行为测试完成，才可能同时满足“数据无丢失”和“迁移后正常运行”。
+
+对于数据目录，默认在用户明确授权后由 Codex 通过访达把准确源目录移到废纸篓但不清空，再由迁移器建立软链接；测试失败时，先在访达中移除链接，再对废纸篓中的源执行“放回原处”。只有用户明确偏好同级备份时，才把源改名为 `.internal-backup` 并在失败时恢复原名。两种回滚都无需重新复制整份数据。
+
+## 支持的组件
+
+- 只读 DMG 中无需特权安装、可直接运行的 macOS `.app`
+- 可直接从外接宗卷运行的 macOS `.app`
+- 程序原生支持指定位置的媒体库、下载、模型、游戏资源等大型目录
+- 已实测支持软链接的非沙盒程序数据
+- 有专用文件夹授权适配器的沙盒程序
+- 鸣潮 / Wuthering Waves 的源码级安全作用域启动器
+- Docker Desktop 稀疏虚拟磁盘的官方原生位置迁移与降级证明边界
+
+默认拒绝整个 `~/Library`、整个容器、活动数据库、同步根目录、非 APFS 目标以及未明确识别为外接的目标宗卷。
+
+## 从 DMG 直接安装
+
+DMG 中的 `.app` 是临时只读源，不是等待删除的内置旧程序。流程会记录 DMG 指纹和挂载身份，先预演并复制到外接 APFS，再在镜像仍挂载时完成源目标全量校验、严格代码签名和系统策略检查；macOS 14 及以上优先 `syspolicy_check distribution`。没有既有内置 `.app` 时不执行 Finder 删除交接，下载的 DMG 也不会自动删除。
+
+程序包、用户配置和后续集成分别验收：大型 `.app` 可以在外接盘，偏好、插件、登录状态或 MCP/命令行配置仍可能留在用户目录。详见[从 DMG 直接安装到外接 APFS](skills/migrate-macos-app-data/references/dmg-install.zh-CN.md)及[匿名化 Blender 验收案例](docs/cases/2026-08-08-blender-dmg-external-install.md)。
+
+## 安装与使用
+
+将仓库克隆到任意位置，然后把 Skill 目录链接到 Codex：
+
+```bash
+ln -s "/absolute/path/macos-app-data-migrator/skills/migrate-macos-app-data" \
+  "$HOME/.codex/skills/migrate-macos-app-data"
+```
+
+在 Codex 中调用：
+
+```text
+$migrate-macos-app-data 帮我把这个程序及其大型数据迁移到外接 APFS；内置盘接近 0 空间，所有交接都使用访达、必须先取得我的明确授权，并且绝不自动清空废纸篓。
+```
+
+Skill 会先只读审计，再逐步停在每个真实审查门槛。不要从 README 中复制示例路径直接执行；所有路径都必须来自当前机器的只读发现。
+
+## 鸣潮适配器
+
+鸣潮 macOS 版受 App Sandbox 约束，普通软链接无法单独授予游戏访问外接资源的权限。仓库包含一个从 Swift 源码构建的小型启动器：用户通过系统文件夹选择器授权外接 `Resources`，启动器把安全作用域交给游戏，并在资源句柄建立后关闭无害提示。
+
+构建必须显式指定外接输出路径；编译缓存和临时目录同样位于该外接宗卷。生成的 `.app` 含本机绝对路径和 ad-hoc 签名，已被忽略，不能提交到 GitHub。
+
+真实 APFS 跨宗卷迁移的故障链、校验证据与回滚状态见[鸣潮 APFS 跨宗卷迁移验收记录](docs/cases/2026-07-29-wuthering-waves-cross-volume-migration.md)。
+
+## Docker Desktop 适配器
+
+`Docker.raw` 是逻辑大小可远大于实际分配的稀疏虚拟磁盘。只读审计会同时报告逻辑数据、源端实际分配、稀疏文件数和无法可靠检测空洞的文件数；通用 `ditto` 复制会展开空洞，因此迁移器在执行前安全停止。底层文件系统不支持可靠空洞检测时也会失败关闭，不把未知结果当作非稀疏文件。请改用 Docker Desktop 官方 Disk image location 流程，并按 [Docker Desktop 稀疏虚拟磁盘说明](skills/migrate-macos-app-data/references/docker-desktop.zh-CN.md) 完成停机、回滚核对、实际分配和容器读写/重启验收。跳过 SHA-256 不能获得 `verified` 状态。
+
+## 开发验证
+
+```bash
+python3 -m py_compile \
+  skills/migrate-macos-app-data/scripts/migrate_app_data.py \
+  skills/migrate-macos-app-data/scripts/inspect_app.py
+
+zsh -n skills/migrate-macos-app-data/scripts/build_wuthering_waves_launcher.sh
+python3 -m unittest discover -s tests -v
+
+macos_sdk_path="$(xcrun --sdk macosx --show-sdk-path)"
+xcrun swiftc -sdk "$macos_sdk_path" -parse-as-library -typecheck \
+  -framework AppKit \
+  -framework ApplicationServices \
+  skills/migrate-macos-app-data/assets/wuthering-waves-launcher/main.swift
+```
+
+测试使用一次性的外接 APFS RAM 宗卷承载目标副本、迁移日志、partial、构建目录和编译缓存；内置临时目录中只有很小的测试源夹具，并且不会接触当前真实迁移结果。测试覆盖真实 xattr/ACL 复制与篡改拒绝、软链接祖先路径拒绝、访达废纸篓/同级备份交接和目标文件损坏；生产迁移器本身不提供删除源文件的命令或内部宗卷绕过参数。
+
+## 仓库结构
+
+```text
+skills/migrate-macos-app-data/
+├── SKILL.md
+├── agents/openai.yaml
+├── assets/wuthering-waves-launcher/main.swift
+├── references/                 # paired 中文 / English guides
+└── scripts/
+    ├── inspect_app.py
+    ├── migrate_app_data.py
+    └── build_wuthering_waves_launcher.sh
+tests/
+docs/cases/                    # anonymized real migration records / 匿名化真实迁移记录
+REVIEW_CHECKLIST.md
+```
+
+## 发布前审查
+
+请逐项核对 [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md)。在所有者明确确认审查结果前，请勿推送或发布。
+
+## 许可
+
+[MIT](LICENSE)
