@@ -6,6 +6,10 @@
 
 A bilingual Codex Skill for installing a macOS app from a DMG directly onto external APFS, or migrating one precisely scoped existing app/app-data directory there when internal free space is nearly exhausted, while retaining a verifiable lossless rollback point.
 
+## English documentation
+
+[Install directly from a DMG](#install-directly-from-a-dmg) · [Install and invoke](#install-and-invoke) · [Development validation](#development-validation)
+
 ## What this project solves
 
 Conventional “move” tools often delete source files while copying or stage an archive/temporary duplicate internally. This Skill uses five explicit gates:
@@ -125,6 +129,12 @@ REVIEW_CHECKLIST.md
 ## Review before publication
 
 Please work through [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md). The repository should not be pushed or published until the owner explicitly confirms the review.
+
+## 中文说明
+
+[完整中文指南](./README.zh-CN.md) · [从 DMG 直接安装](./README.zh-CN.md#从-dmg-直接安装)
+
+迁移数据目录时，默认在用户明确授权后由 Codex 通过访达将核对过的源目录移到废纸篓，不清空废纸篓。若验证失败，先移除软链接，再从废纸篓放回原目录。
 
 ## License
 
