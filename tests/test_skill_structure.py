@@ -92,7 +92,8 @@ class SkillStructureTests(unittest.TestCase):
         docker_zh = (SKILL_ROOT / "references" / "docker-desktop.zh-CN.md").read_text(
             encoding="utf-8"
         )
-        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        readme_zh = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (REPO_ROOT / "README.en.md").read_text(encoding="utf-8")
         checklist = (REPO_ROOT / "REVIEW_CHECKLIST.md").read_text(encoding="utf-8")
         dmg_case = (
             REPO_ROOT / "docs" / "cases" / "2026-08-08-blender-dmg-external-install.md"
@@ -151,8 +152,8 @@ class SkillStructureTests(unittest.TestCase):
         self.assertIn("does not use the app-migration Finder removal handoff", dmg_en)
         self.assertIn("用户配置、插件或偏好的实际路径", dmg_zh)
         self.assertIn("user-configuration, plugin, and preference paths", dmg_en)
-        self.assertIn("从 DMG 直接安装", readme)
-        self.assertIn("Install directly from a DMG", readme)
+        self.assertIn("## 从 DMG 直接安装", readme_zh)
+        self.assertIn("## Install directly from a DMG", readme_en)
         self.assertIn("DMG 直接安装", checklist)
         self.assertIn("Direct DMG installation", checklist)
         self.assertIn("6,496", dmg_case)
@@ -189,10 +190,10 @@ class SkillStructureTests(unittest.TestCase):
         self.assertIn("before committing `verified` state", skill)
         self.assertIn("应用内部条目只允许目标端新增的受保护 provenance", checklist)
         self.assertIn("descendants allow only destination-only protected provenance", checklist)
-        self.assertIn("默认在用户明确授权后由 Codex 通过访达", readme)
-        self.assertIn("after explicit authorization Codex normally moves", readme)
-        self.assertNotIn("用户先在访达中把源目录改名", readme)
-        self.assertNotIn("the user first renames the source", readme)
+        self.assertIn("默认在用户明确授权后由 Codex 通过访达", readme_zh)
+        self.assertIn("after explicit authorization Codex normally moves", readme_en)
+        self.assertNotIn("用户先在访达中把源目录改名", readme_zh)
+        self.assertNotIn("the user first renames the source", readme_en)
         self.assertIn("数据目录默认经访达移入废纸篓", checklist)
         self.assertIn("A data directory normally stays in Trash", checklist)
         self.assertIn("准确恢复路径", checklist)
@@ -221,13 +222,16 @@ class SkillStructureTests(unittest.TestCase):
         self.assertIn('-sdk "$macos_sdk_path"', builder)
 
     def test_public_repository_materials_exist(self) -> None:
-        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        readme_zh = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (REPO_ROOT / "README.en.md").read_text(encoding="utf-8")
         checklist = (REPO_ROOT / "REVIEW_CHECKLIST.md").read_text(encoding="utf-8")
-        self.assertIn("## 中文说明", readme)
-        self.assertIn("## English documentation", readme)
+        self.assertIn('<a href="./README.en.md">English</a>', readme_zh)
+        self.assertIn('<a href="./README.md">简体中文</a>', readme_en)
+        self.assertIn("## 这个项目解决什么", readme_zh)
+        self.assertIn("## English documentation", readme_en)
         self.assertIn("审查通过", checklist)
         self.assertTrue((REPO_ROOT / "LICENSE").is_file())
-        self.assertTrue((REPO_ROOT / ".github" / "workflows" / "validate.yml").is_file())
+        self.assertTrue((REPO_ROOT / "scripts" / "validate.zsh").is_file())
 
 
 if __name__ == "__main__":

@@ -68,7 +68,7 @@ This checklist is the GitHub publication gate. The repository owner should revie
 - [ ] `SKILL.md`、README 及全部操作参考都有中文和英文。 / `SKILL.md`, README, and every operational reference are available in Chinese and English.
 - [ ] 没有本机用户名、真实卷名、卷 UUID、用户数据、日志、token、cookie 或密码。 / No local username, real volume name, UUID, user data, log, token, cookie, or password is present.
 - [ ] 没有提交生成的 `.app`、迁移日志、partial、缓存或 `.DS_Store`。 / No generated app, journal, partial, cache, or `.DS_Store` is committed.
-- [ ] MIT License 和 GitHub Actions 验证流程符合预期。 / The MIT License and GitHub Actions validation workflow are acceptable.
+- [ ] MIT License 和本机 Mac 验证流程符合预期。 / The MIT License and local Mac validation workflow are acceptable.
 
 ## 9. 外接 APFS 容器整合 / External APFS container consolidation
 
@@ -92,16 +92,7 @@ This checklist is the GitHub publication gate. The repository owner should revie
 审查者可在仓库根目录运行： / Reviewers can run from the repository root:
 
 ```bash
-python3 -m py_compile \
-  skills/migrate-macos-app-data/scripts/migrate_app_data.py \
-  skills/migrate-macos-app-data/scripts/inspect_app.py
-zsh -n skills/migrate-macos-app-data/scripts/build_wuthering_waves_launcher.sh
-python3 -m unittest discover -s tests -v
-macos_sdk_path="$(xcrun --sdk macosx --show-sdk-path)"
-xcrun swiftc -sdk "$macos_sdk_path" -parse-as-library -typecheck \
-  -framework AppKit \
-  -framework ApplicationServices \
-  skills/migrate-macos-app-data/assets/wuthering-waves-launcher/main.swift
+zsh scripts/validate.zsh
 python3 /absolute/path/to/skill-creator/scripts/quick_validate.py \
   skills/migrate-macos-app-data
 git diff --check
